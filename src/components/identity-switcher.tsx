@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import type { Session } from '@supabase/supabase-js';
 import { Check, LogOut, Plus, RefreshCw, UserRound, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, Button, Dialog, DialogContent, DialogTrigger, Separator } from '@/components/ui';
-import { loadIdentities, removeIdentity, type StoredIdentity } from '@/lib/identities';
+import { createClient as createBrowserClient, hasSupabaseEnv } from '@/lib/supabase/client';
+import { loadIdentities, removeIdentity, saveIdentity, type StoredIdentity } from '@/lib/identities';
 import { signOut, switchSession } from '@/server/actions';
 
 export function IdentitySwitcher({
@@ -31,6 +33,42 @@ export function IdentitySwitcher({
     };
   }, []);
 
+  // Keep the stored token pair fresh: middleware and Supabase rotate refresh
+  // tokens, which would otherwise leave the saved copy unusable.
+  useEffect(() => {
+    if (!hasSupabaseEnv()) return;
+    const supabase = createBrowserClient();
+    let cancelled = false;
+
+    const persist = (session: Session | null) => {
+      if (!session?.user || !session.refresh_token || cancelled) return;
+      const existing = loadIdentities().find((i) => i.userId === session.user.id);
+      const name =
+        existing?.name ??
+        (typeof session.user.user_metadata?.display_name === 'string'
+          ? session.user.user_metadata.display_name
+          : 'Guest');
+      setIdentities(
+        saveIdentity({
+          userId: session.user.id,
+          name,
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+        }),
+      );
+    };
+
+    supabase.auth.getSession().then(({ data }) => persist(data.session));
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) =>
+      persist(session),
+    );
+
+    return () => {
+      cancelled = true;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
   function switchTo(identity: StoredIdentity) {
     if (identity.userId === currentUserId) {
       setOpen(false);
@@ -42,6 +80,16 @@ export function IdentitySwitcher({
         toast.error(result.message ?? 'That session expired.');
         return;
       }
+      // Refresh tokens rotate on use — persist the new pair or the next
+      // switch back to this identity would fail.
+      setIdentities(
+        saveIdentity({
+          userId: identity.userId,
+          name: identity.name,
+          accessToken: result.data.accessToken,
+          refreshToken: result.data.refreshToken,
+        }),
+      );
       setOpen(false);
       router.refresh();
       toast.success(`Now browsing as ${identity.name}`);

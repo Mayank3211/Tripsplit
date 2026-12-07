@@ -54,7 +54,8 @@ function groupIndian(digits: string): string {
 
 /** "₹1,240.50" — Indian digit grouping, exact for any bigint. */
 export function formatPaise(value: Paise, currency = 'INR'): string {
-  const symbol = currency === 'INR' ? '₹' : `${currency} `;
+  const code = currency.trim();
+  const symbol = code === 'INR' ? '₹' : `${code} `;
   const negative = value < 0n;
   const abs = negative ? -value : value;
   const whole = groupIndian((abs / 100n).toString());

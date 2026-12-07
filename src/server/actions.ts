@@ -34,6 +34,11 @@ export async function startGuestSession(name: string): Promise<ActionResult<Gues
   }
 
   const supabase = await createClient();
+
+  // "Add another guest" must create a genuinely separate identity. The current
+  // one is already stored locally with its own refresh token.
+  await supabase.auth.signOut({ scope: 'local' });
+
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error || !data.session) {
     const disabled = /anonymous/i.test(error?.message ?? '');
@@ -61,11 +66,22 @@ export async function startGuestSession(name: string): Promise<ActionResult<Gues
 export async function switchSession(
   accessToken: string,
   refreshToken: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ accessToken: string; refreshToken: string }>> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-  if (error) return failure('SESSION_EXPIRED', 'That guest session has expired. Start a new one.');
-  return { ok: true, data: undefined };
+  const { data, error } = await supabase.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (error || !data.session) {
+    return failure('SESSION_EXPIRED', 'That guest session has expired. Start a new one.');
+  }
+  return {
+    ok: true,
+    data: {
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+    },
+  };
 }
 
 export async function signOut(): Promise<ActionResult> {

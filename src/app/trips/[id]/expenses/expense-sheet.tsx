@@ -32,6 +32,7 @@ import { allocateEqual, resolveShares } from '@/domain/split';
 import { compareForSplit, isWithinWindow } from '@/domain/eligibility';
 import { formatPaise, paiseFromMajorUnits, paiseToMajorUnits } from '@/domain/money';
 import { formatInTimeZone } from 'date-fns-tz';
+import { fromZonedInputValue } from '@/lib/format';
 import type {
   ExpenseCategory,
   InclusionReason,
@@ -169,8 +170,11 @@ export function ExpenseSheet({
   });
 
   const amountPaise = paiseFromMajorUnits(amount);
+  // datetime-local values are trip-local; interpret them in the trip timezone,
+  // never in the browser's zone.
   const at = (() => {
-    const parsed = new Date(expenseAt);
+    if (!expenseAt) return new Date();
+    const parsed = fromZonedInputValue(expenseAt, timezone);
     return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
   })();
 
@@ -524,7 +528,13 @@ export function ExpenseSheet({
                       type="checkbox"
                       checked={row.selected}
                       onChange={() => toggle(member)}
-                      className="h-4 w-4 accent-emerald-500"
+                      disabled={!isAdmin && !inside && !row.selected}
+                      title={
+                        !isAdmin && !inside
+                          ? 'Only an admin can include someone outside their window'
+                          : undefined
+                      }
+                      className="h-4 w-4 accent-emerald-500 disabled:opacity-40"
                       aria-label={`Include ${member.name}`}
                     />
                     <Avatar name={member.name} />
@@ -583,7 +593,13 @@ export function ExpenseSheet({
                           type="checkbox"
                           checked={row.selected}
                           onChange={() => toggle(member)}
-                          className="h-4 w-4 accent-amber-500"
+                          disabled={!isAdmin && !row.selected}
+                          title={
+                            !isAdmin
+                              ? 'Only an admin can assign a placeholder'
+                              : undefined
+                          }
+                          className="h-4 w-4 accent-amber-500 disabled:opacity-40"
                           aria-label={`Assign ${member.name}`}
                         />
                         <Avatar name={member.name} />

@@ -6,7 +6,7 @@ import { LoginForm } from './login-form';
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; switch?: string }>;
+  searchParams: Promise<{ next?: string; switch?: string; reason?: string }>;
 }) {
   const params = await searchParams;
   const next = params.next && params.next.startsWith('/') ? params.next : '/trips';
@@ -24,6 +24,15 @@ export default async function LoginPage({
         </span>
         <span className="text-lg font-semibold tracking-tight">TripSplit</span>
       </Link>
+
+      {params.reason === 'not-configured' ? (
+        <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-sm text-amber-200">
+          <strong className="font-semibold">Database not configured.</strong> Add{' '}
+          <code className="rounded bg-black/30 px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+          <code className="rounded bg-black/30 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
+          <code className="rounded bg-black/30 px-1">.env.local</code>, then restart the server.
+        </div>
+      ) : null}
 
       <h1 className="text-2xl font-semibold tracking-tight">Who is travelling?</h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-400">
