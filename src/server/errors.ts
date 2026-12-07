@@ -49,13 +49,33 @@ const FRIENDLY: Record<string, string> = {
     'The timezone cannot change once expenses exist — it would silently reshuffle days.',
   JOIN_CODE_EXHAUSTED: 'Could not generate a unique invite code. Try again.',
   INVALID_SETTLEMENT: 'A settlement needs two different members and a positive amount.',
+  INVALID_PARTIES: 'Pick two different people for a settlement.',
+  INVALID_LEFT_AT: 'The leave time is invalid.',
   SETTLEMENT_NOT_FOUND: 'That settlement no longer exists.',
+  PAYMENT_NOT_FOUND: 'That payment no longer exists.',
+  TRIP_NOT_FOUND: 'That trip no longer exists.',
+  TRIP_CONFLICT: 'Someone else changed the trip while you were editing. Reload and retry.',
+  TRIP_ALREADY_CLOSED: 'This trip is already closed.',
+  TRIP_ALREADY_ACTIVE: 'This trip is already active.',
+  EXPENSE_IMBALANCED: 'The expense shares do not add up to its total.',
+  NOT_PLACEHOLDER: 'That member is not a placeholder.',
+  PLACEHOLDER_REQUIRES_ASSIGNMENT:
+    'A placeholder must be assigned explicitly, never as part of an automatic split.',
+  PLACEHOLDER_HAS_NO_WINDOW:
+    'A placeholder has no participation window. Claim the name or assign it explicitly.',
+  MEMBER_NOT_IN_TRIP: 'That member is not part of this trip.',
   EMPTY_ROUTE: 'A route needs at least one stop.',
 };
 
 export function tokenOf(error: PostgrestError | null | undefined): string | undefined {
-  const message = error?.message ?? '';
-  const token = message.trim().split(/[\s:]/)[0];
+  let message = (error?.message ?? '').trim();
+  // Some drivers prefix the SQLSTATE ("P0001: EXPENSE_CONFLICT"). A SQLSTATE is
+  // exactly 5 chars and always contains digits, so a token like NOT_MEMBER can
+  // never be mistaken for one.
+  if (/^[0-9A-Z]{5}:\s/.test(message) && /\d/.test(message.slice(0, 5))) {
+    message = message.replace(/^[0-9A-Z]{5}:\s*/, '');
+  }
+  const token = message.split(/[\s:]/)[0];
   if (!token) return undefined;
   return /^[A-Z][A-Z0-9_]{2,}$/.test(token) ? token : undefined;
 }
@@ -64,14 +84,12 @@ export function describeError(error: PostgrestError | null | undefined): {
   code: string;
   message: string;
 } {
-  const token = tokenOf(error) ?? 'UNKNOWN';
+  const token = tokenOf(error);
   return {
-    code: token,
-    message:
-      FRIENDLY[token] ??
-      (error?.message && !/^[A-Z_]+$/.test(error.message)
-        ? error.message
-        : 'Something went wrong. Please try again.'),
+    code: token ?? 'UNKNOWN',
+    // Never echo raw driver text: constraint names and SQL snippets are not
+    // something we want in the UI. Unknown tokens fall back to a generic line.
+    message: token ? (FRIENDLY[token] ?? 'Something went wrong. Please try again.') : 'Something went wrong. Please try again.',
   };
 }
 

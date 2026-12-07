@@ -316,6 +316,18 @@ export function ExpenseSheet({
       return;
     }
 
+    if (!isAdmin) {
+      const needsAdmin = participants.filter(
+        (p) => p.requested !== 'auto',
+      );
+      if (needsAdmin.length > 0) {
+        setError(
+          'Only a trip admin can include someone outside their window or assign a placeholder.',
+        );
+        return;
+      }
+    }
+
     const resolved = resolveShares({
       amountPaise,
       members: members.map(toMember),
