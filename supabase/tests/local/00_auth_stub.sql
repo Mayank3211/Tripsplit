@@ -1,0 +1,36 @@
+-- ============================================================================
+-- LOCAL TEST STUB — not a migration, never applied to Supabase.
+-- Provides the pieces of the Supabase platform that the migrations reference:
+--   auth.users, auth.uid(), and the anon / authenticated roles.
+-- ============================================================================
+create schema if not exists auth;
+
+create table if not exists auth.users (
+  id                 uuid primary key,
+  email              text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  created_at         timestamptz not null default now()
+);
+
+create or replace function auth.uid()
+returns uuid
+language sql
+stable
+as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+$$;
+
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin noinherit;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin noinherit;
+  end if;
+end;
+$$;
+
+grant usage on schema public to anon, authenticated;
+grant usage on schema auth   to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated;
