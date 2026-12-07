@@ -38,9 +38,10 @@ try {
     if (msg.message) console.log('NOTICE:', msg.message);
   });
   const res = await client.query(sql);
-  const rows = Array.isArray(res) ? res[res.length - 1]?.rows ?? [] : res.rows ?? [];
-  if (rows.length) {
-    console.table(rows);
+  const results = Array.isArray(res) ? res : [res];
+  const withRows = results.filter((r) => (r.rows?.length ?? 0) > 0);
+  if (withRows.length > 0) {
+    for (const r of withRows) console.table(r.rows);
   } else {
     console.log('OK');
   }
