@@ -38,19 +38,28 @@ export function paiseToMajorUnits(value: Paise): string {
   return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
 
-const inrFormatter = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
+/** Indian digit grouping (12,34,567) done on the string — no Number() cast. */
+function groupIndian(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const last3 = digits.slice(-3);
+  let rest = digits.slice(0, -3);
+  const parts: string[] = [];
+  while (rest.length > 2) {
+    parts.unshift(rest.slice(-2));
+    rest = rest.slice(0, -2);
+  }
+  if (rest) parts.unshift(rest);
+  return `${parts.join(',')},${last3}`;
+}
 
-/** "₹1,240.50" — Indian digit grouping. */
+/** "₹1,240.50" — Indian digit grouping, exact for any bigint. */
 export function formatPaise(value: Paise, currency = 'INR'): string {
   const symbol = currency === 'INR' ? '₹' : `${currency} `;
   const negative = value < 0n;
   const abs = negative ? -value : value;
-  const whole = abs / 100n;
+  const whole = groupIndian((abs / 100n).toString());
   const fraction = (abs % 100n).toString().padStart(2, '0');
-  return `${negative ? '-' : ''}${symbol}${inrFormatter.format(Number(whole))}.${fraction}`;
+  return `${negative ? '-' : ''}${symbol}${whole}.${fraction}`;
 }
 
 export function absPaise(value: Paise): Paise {
