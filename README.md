@@ -8,7 +8,7 @@ provably minimal.
 
 Built for **GDG IIT Patna × Hack2Skill — PromptWars**.
 
-- **Live app:** _add Vercel URL_
+- **Live app:** https://tripsplit-hazel-one.vercel.app/
 - **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase (Postgres, RLS, Auth) · Vercel
 - **No mocking:** every screen reads real rows through row-level security and every write is a
   database function.
