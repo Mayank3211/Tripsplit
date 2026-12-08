@@ -278,6 +278,8 @@ function StopDialog({
   );
   const [notes, setNotes] = useState(stop?.notes ?? '');
   const [mode, setMode] = useState<string>(stop?.mode_from_prev ?? 'car');
+  const [lat, setLat] = useState(stop?.lat != null ? String(stop.lat) : '');
+  const [lng, setLng] = useState(stop?.lng != null ? String(stop.lng) : '');
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -285,6 +287,31 @@ function StopDialog({
       toast.error('Give the stop a name.');
       return;
     }
+
+    const hasLat = lat.trim() !== '';
+    const hasLng = lng.trim() !== '';
+    if (hasLat !== hasLng) {
+      toast.error('Latitude and longitude must be provided together.');
+      return;
+    }
+    let latValue: number | null = null;
+    let lngValue: number | null = null;
+    if (hasLat && hasLng) {
+      latValue = Number(lat);
+      lngValue = Number(lng);
+      if (
+        !Number.isFinite(latValue) ||
+        !Number.isFinite(lngValue) ||
+        latValue < -90 ||
+        latValue > 90 ||
+        lngValue < -180 ||
+        lngValue > 180
+      ) {
+        toast.error('Latitude must be −90…90 and longitude −180…180.');
+        return;
+      }
+    }
+
     const arrivalIso = arrival ? fromZonedInputValue(arrival, timezone).toISOString() : null;
     const departureIso = departure ? fromZonedInputValue(departure, timezone).toISOString() : null;
 
@@ -297,6 +324,8 @@ function StopDialog({
             departureAt: departureIso,
             notes: notes || null,
             mode: mode as Mode,
+            lat: latValue,
+            lng: lngValue,
           })
         : await addStop({
             tripId,
@@ -306,6 +335,8 @@ function StopDialog({
             departureAt: departureIso,
             notes: notes || null,
             mode: mode as Mode,
+            lat: latValue,
+            lng: lngValue,
           });
 
       if (!result.ok) {
@@ -382,6 +413,31 @@ function StopDialog({
               onChange={(e) => setNotes(e.target.value)}
             />
           </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Latitude" htmlFor="stop-lat" hint="Optional, e.g. 26.9124">
+              <Input
+                id="stop-lat"
+                inputMode="decimal"
+                value={lat}
+                placeholder="26.9124"
+                onChange={(e) => setLat(e.target.value)}
+              />
+            </Field>
+            <Field label="Longitude" htmlFor="stop-lng" hint="Optional, e.g. 75.7873">
+              <Input
+                id="stop-lng"
+                inputMode="decimal"
+                value={lng}
+                placeholder="75.7873"
+                onChange={(e) => setLng(e.target.value)}
+              />
+            </Field>
+          </div>
+          <p className="-mt-2 text-[11px] text-slate-500">
+            Both or neither. Coordinates place the stop on the trip map; the route list works
+            without them.
+          </p>
 
           <div className="flex gap-2">
             <Button type="button" variant="ghost" className="flex-1" onClick={onClose}>

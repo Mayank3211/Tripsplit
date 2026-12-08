@@ -66,6 +66,7 @@ try {
   await runFile(client, join(cwd, 'supabase/tests/local/20_cascade_probe.sql'), 'cascade probe');
   await runFile(client, join(cwd, 'supabase/tests/local/30_edge_cases.sql'), 'edge-case probes');
   await runFile(client, join(cwd, 'supabase/tests/local/40_journey.sql'), 'full journey');
+  await runFile(client, join(cwd, 'supabase/tests/local/70_map.sql'), 'map coordinates');
 
   console.log('\nAll database checks passed.');
 } catch (error) {

@@ -322,6 +322,8 @@ export async function addStop(input: unknown): Promise<ActionResult<{ stop: Stop
     p_departure_at: v.departureAt ?? null,
     p_notes: v.notes ?? null,
     p_mode_from_prev: v.mode ?? null,
+    p_lat: v.lat ?? null,
+    p_lng: v.lng ?? null,
   });
   if (error) return toFailure(error);
 
@@ -342,6 +344,8 @@ export async function updateStop(input: unknown): Promise<ActionResult> {
     p_departure_at: v.departureAt ?? null,
     p_notes: v.notes ?? null,
     p_mode_from_prev: v.mode ?? null,
+    p_lat: v.lat ?? null,
+    p_lng: v.lng ?? null,
   });
   if (error) return toFailure(error);
 

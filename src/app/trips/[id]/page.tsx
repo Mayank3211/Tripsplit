@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, ReceiptText } from 'lucide-react';
 import { Card } from '@/components/ui';
+import { TripMap } from '@/components/trip-map';
 import { formatPaise } from '@/domain/money';
 import { totalSpend } from '@/domain/balances';
 import { loadTripForRequest } from '@/server/data';
@@ -64,6 +65,21 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       </Card>
+
+      <TripMap
+        timezone={trip.trip.timezone}
+        stops={trip.stops.map((stop) => ({
+          id: stop.id,
+          name: stop.name,
+          position: stop.position,
+          lat: stop.lat,
+          lng: stop.lng,
+          arrivalAt: stop.arrival_at,
+          departureAt: stop.departure_at,
+          notes: stop.notes,
+          mode: stop.mode_from_prev,
+        }))}
+      />
 
       <RouteBoard
         tripId={trip.trip.id}

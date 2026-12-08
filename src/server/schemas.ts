@@ -58,24 +58,38 @@ export const saveExpenseSchema = z.object({
     .min(1, 'Select at least one participant.'),
 });
 
-export const stopSchema = z.object({
-  tripId: z.string().uuid(),
-  afterStopId: z.string().uuid().nullable().optional(),
-  name: z.string().trim().min(1, 'Give the stop a name.').max(80),
-  arrivalAt: z.string().min(1).nullable().optional(),
-  departureAt: z.string().min(1).nullable().optional(),
-  notes: z.string().trim().max(400).nullable().optional(),
-  mode: modeEnum.nullable().optional(),
-});
+export const stopSchema = z
+  .object({
+    tripId: z.string().uuid(),
+    afterStopId: z.string().uuid().nullable().optional(),
+    name: z.string().trim().min(1, 'Give the stop a name.').max(80),
+    arrivalAt: z.string().min(1).nullable().optional(),
+    departureAt: z.string().min(1).nullable().optional(),
+    notes: z.string().trim().max(400).nullable().optional(),
+    mode: modeEnum.nullable().optional(),
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lng: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((v) => (v.lat == null) === (v.lng == null), {
+    message: 'Latitude and longitude must be provided together.',
+    path: ['lat'],
+  });
 
-export const updateStopSchema = z.object({
-  stopId: z.string().uuid(),
-  name: z.string().trim().min(1, 'Give the stop a name.').max(80),
-  arrivalAt: z.string().min(1).nullable().optional(),
-  departureAt: z.string().min(1).nullable().optional(),
-  notes: z.string().trim().max(400).nullable().optional(),
-  mode: modeEnum.nullable().optional(),
-});
+export const updateStopSchema = z
+  .object({
+    stopId: z.string().uuid(),
+    name: z.string().trim().min(1, 'Give the stop a name.').max(80),
+    arrivalAt: z.string().min(1).nullable().optional(),
+    departureAt: z.string().min(1).nullable().optional(),
+    notes: z.string().trim().max(400).nullable().optional(),
+    mode: modeEnum.nullable().optional(),
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lng: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((v) => (v.lat == null) === (v.lng == null), {
+    message: 'Latitude and longitude must be provided together.',
+    path: ['lat'],
+  });
 
 export const settingsSchema = z.object({
   tripId: z.string().uuid(),
