@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
 
 jobs:
@@ -18,7 +18,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # No Supabase env on purpose: the build exercises the "not configured"
+      # path deterministically instead of calling a dummy project.
       - run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: example-anon-key
