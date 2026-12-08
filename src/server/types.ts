@@ -85,6 +85,21 @@ export interface PaymentRow {
   amount_paise_text: string;
 }
 
+export interface PackingItemRow {
+  id: string;
+  trip_id: string;
+  title: string;
+  category: 'clothing' | 'toiletries' | 'documents' | 'electronics' | 'medicines' | 'essentials';
+  assigned_member_id: string | null;
+  is_packed: boolean;
+  packed_by: string | null;
+  packed_at: string | null;
+  created_by_member: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; code: string; message: string; data?: T };

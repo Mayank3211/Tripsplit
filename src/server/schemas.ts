@@ -108,3 +108,45 @@ export const settlementSchema = z.object({
   amountPaise: z.string().regex(/^\d+$/),
   note: z.string().trim().max(200).nullable().optional(),
 });
+
+/* -------------------------------------------------------------------------- */
+/* Packing                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const packingCategoryEnum = z.enum([
+  'clothing',
+  'toiletries',
+  'documents',
+  'electronics',
+  'medicines',
+  'essentials',
+]);
+
+export const packingItemSchema = z.object({
+  tripId: z.string().uuid(),
+  title: z.string().trim().min(1, 'Give the item a name.').max(120),
+  category: packingCategoryEnum,
+  assignedMemberId: z.string().uuid().nullable().optional(),
+});
+
+export const packingUpdateSchema = z.object({
+  tripId: z.string().uuid(),
+  itemId: z.string().uuid(),
+  title: z.string().trim().min(1, 'Give the item a name.').max(120),
+  category: packingCategoryEnum,
+  assignedMemberId: z.string().uuid().nullable().optional(),
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const packingToggleSchema = z.object({
+  tripId: z.string().uuid(),
+  itemId: z.string().uuid(),
+  packed: z.boolean(),
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const packingDeleteSchema = z.object({
+  tripId: z.string().uuid(),
+  itemId: z.string().uuid(),
+  expectedVersion: z.number().int().nonnegative(),
+});

@@ -67,6 +67,7 @@ try {
   await runFile(client, join(cwd, 'supabase/tests/local/30_edge_cases.sql'), 'edge-case probes');
   await runFile(client, join(cwd, 'supabase/tests/local/40_journey.sql'), 'full journey');
   await runFile(client, join(cwd, 'supabase/tests/local/70_map.sql'), 'map coordinates');
+  await runFile(client, join(cwd, 'supabase/tests/local/50_packing.sql'), 'packing checklist');
 
   console.log('\nAll database checks passed.');
 } catch (error) {

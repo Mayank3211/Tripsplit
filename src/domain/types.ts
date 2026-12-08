@@ -19,6 +19,14 @@ export type ExpenseCategory =
   | 'shopping'
   | 'other';
 
+export type PackingCategory =
+  | 'clothing'
+  | 'toiletries'
+  | 'documents'
+  | 'electronics'
+  | 'medicines'
+  | 'essentials';
+
 export interface Member {
   id: string;
   displayName: string;

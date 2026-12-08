@@ -8,13 +8,17 @@ import {
   createTripSchema,
   joinTripSchema,
   nameSchema,
+  packingDeleteSchema,
+  packingItemSchema,
+  packingToggleSchema,
+  packingUpdateSchema,
   saveExpenseSchema,
   settingsSchema,
   settlementSchema,
   stopSchema,
   updateStopSchema,
 } from './schemas';
-import type { ActionResult, MemberRow, StopRow } from './types';
+import type { ActionResult, MemberRow, PackingItemRow, StopRow } from './types';
 
 /* -------------------------------------------------------------------------- */
 /* Session                                                                    */
@@ -513,4 +517,93 @@ export async function deleteSettlement(id: string, tripId: string): Promise<Acti
 
   revalidatePath(`/trips/${tripId}`, 'layout');
   return { ok: true, data: undefined };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Packing checklist                                                          */
+/* -------------------------------------------------------------------------- */
+
+export async function addPackingItem(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const parsed = packingItemSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Check the item.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('add_packing_item', {
+    p_trip_id: v.tripId,
+    p_title: v.title,
+    p_category: v.category,
+    p_assigned_member_id: v.assignedMemberId ?? null,
+  });
+  if (error) return toFailure(error);
+
+  revalidatePath(`/trips/${v.tripId}/packing`);
+  return { ok: true, data: { id: (data as PackingItemRow).id } };
+}
+
+export async function updatePackingItem(input: unknown): Promise<ActionResult<{ currentVersion?: number }>> {
+  const parsed = packingUpdateSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Check the item.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('update_packing_item', {
+    p_item_id: v.itemId,
+    p_title: v.title,
+    p_category: v.category,
+    p_assigned_member_id: v.assignedMemberId ?? null,
+    p_expected_version: v.expectedVersion,
+  });
+  if (error) {
+    return {
+      ...toFailure(error),
+      data: { currentVersion: conflictVersion(error) },
+    };
+  }
+
+  revalidatePath(`/trips/${v.tripId}/packing`);
+  return { ok: true, data: {} };
+}
+
+export async function togglePackingItem(input: unknown): Promise<ActionResult<{ currentVersion?: number }>> {
+  const parsed = packingToggleSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', 'Check the item.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('set_packing_item_packed', {
+    p_item_id: v.itemId,
+    p_packed: v.packed,
+    p_expected_version: v.expectedVersion,
+  });
+  if (error) {
+    return {
+      ...toFailure(error),
+      data: { currentVersion: conflictVersion(error) },
+    };
+  }
+
+  revalidatePath(`/trips/${v.tripId}/packing`);
+  return { ok: true, data: {} };
+}
+
+export async function deletePackingItem(input: unknown): Promise<ActionResult<{ currentVersion?: number }>> {
+  const parsed = packingDeleteSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', 'Check the item.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('delete_packing_item', {
+    p_item_id: v.itemId,
+    p_expected_version: v.expectedVersion,
+  });
+  if (error) {
+    return {
+      ...toFailure(error),
+      data: { currentVersion: conflictVersion(error) },
+    };
+  }
+
+  revalidatePath(`/trips/${v.tripId}/packing`);
+  return { ok: true, data: {} };
 }
