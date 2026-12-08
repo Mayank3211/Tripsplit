@@ -5,9 +5,8 @@ import { Badge } from '@/components/ui';
 import { IdentitySwitcher } from '@/components/identity-switcher';
 import { JoinCodeChip } from '@/components/join-code-chip';
 import { TripTabs } from '@/components/trip-tabs';
-import { createClient } from '@/lib/supabase/server';
 import { formatDate } from '@/lib/format';
-import { loadTrip } from '@/server/data';
+import { loadTripForRequest } from '@/server/data';
 import { getSession } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -25,8 +24,7 @@ export default async function TripLayout({
     redirect(`/login?next=/trips/${id}`);
   }
 
-  const supabase = await createClient();
-  const { trip, error } = await loadTrip(supabase, id, session.userId);
+  const { trip, error } = await loadTripForRequest(id, session.userId);
   if (!trip) {
     if (error === 'NOT_FOUND') notFound();
     return (
@@ -49,7 +47,11 @@ export default async function TripLayout({
           >
             <ArrowLeft className="h-4 w-4" /> Trips
           </Link>
-          <IdentitySwitcher currentUserId={session.userId} currentName={session.displayName} />
+          <IdentitySwitcher
+          currentUserId={session.userId}
+          currentName={session.displayName}
+          canSwitch={session.isAnonymous}
+        />
         </div>
 
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">

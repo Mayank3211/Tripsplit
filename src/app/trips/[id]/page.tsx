@@ -2,10 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, ReceiptText } from 'lucide-react';
 import { Card } from '@/components/ui';
-import { createClient } from '@/lib/supabase/server';
 import { formatPaise } from '@/domain/money';
 import { totalSpend } from '@/domain/balances';
-import { loadTrip } from '@/server/data';
+import { loadTripForRequest } from '@/server/data';
 import { getSession } from '@/server/session';
 import { RouteBoard } from './route-board';
 
@@ -14,8 +13,7 @@ export const dynamic = 'force-dynamic';
 export default async function RoutePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();
-  const supabase = await createClient();
-  const { trip } = await loadTrip(supabase, id, session.userId);
+  const { trip } = await loadTripForRequest(id, session.userId);
   if (!trip) notFound();
 
   const spend = totalSpend(trip.expenses);

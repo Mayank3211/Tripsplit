@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { buildSummary } from '@/domain/analytics';
-import { loadTrip } from '@/server/data';
+import { loadTripForRequest } from '@/server/data';
 import { getSession } from '@/server/session';
 import { SummaryView } from './summary-view';
 
@@ -10,8 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function SummaryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();
-  const supabase = await createClient();
-  const { trip } = await loadTrip(supabase, id, session.userId);
+  const { trip } = await loadTripForRequest(id, session.userId);
   if (!trip) notFound();
 
   const summary = buildSummary({

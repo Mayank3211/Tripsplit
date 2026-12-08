@@ -52,7 +52,11 @@ export default async function TripsPage() {
           </span>
           <span className="text-lg font-semibold tracking-tight">TripSplit</span>
         </Link>
-        <IdentitySwitcher currentUserId={session.userId} currentName={session.displayName} />
+        <IdentitySwitcher
+          currentUserId={session.userId}
+          currentName={session.displayName}
+          canSwitch={session.isAnonymous}
+        />
       </header>
 
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">

@@ -118,6 +118,7 @@ Migrations:
 | `0005_demo_seed_data.sql` | idempotent demo seed via real RPCs |
 | `0006_placeholder_preview.sql` | code-scoped placeholder list for the invite page |
 | `0007_route_minimum.sql` | route can never shrink below origin + destination |
+| `0008_route_leg_invariant.sql` | the origin never carries an incoming-leg mode |
 
 ### 2. Enable anonymous sign-ins
 
@@ -147,7 +148,7 @@ npm run dev
 
 ## Verification
 
-**Domain (pure, no database):** 40 unit tests.
+**Domain (pure, no database):** 58 unit tests.
 
 ```bash
 npm test
@@ -163,7 +164,7 @@ settlement fallbacks, and trip-local day bucketing across a UTC/IST boundary.
 ```bash
 npm run test:db
 ```
-This creates a scratch database, applies the auth stub plus all seven migrations, seeds the demo
+This creates a scratch database, applies the auth stub plus all eight migrations, seeds the demo
 through the RPCs, and then asserts:
 
 - the seed is idempotent, every expense balances, placeholders never appear with `reason = 'auto'`,
@@ -177,7 +178,18 @@ through the RPCs, and then asserts:
 - an outsider reads zero trips/expenses/shares and cannot call a mutating RPC;
 - `anon` has no `EXECUTE` on the mutation surface and no `SELECT` on expenses;
 - deleting a member with history fails with `23503`, while deleting a trip cascades with no orphans;
-- the route cannot drop below two stops.
+- the route cannot drop below two stops;
+- invalid expenses are rejected: empty shares, duplicates, zero/negative amounts, negative shares,
+  under- and over-sums, cross-trip members and payers, unknown inclusion reasons;
+- join/leave boundaries are exact instants (`[joined_at, left_at)`), overrides require an admin,
+  and a false override is normalised to `auto`;
+- a placeholder claimed by two users is only claimed once, and claiming preserves the member id,
+  every share and the historical payer;
+- the deferred balance trigger fires at commit;
+- closed trips reject mutations, and the anon/authenticated grant sweeps are clean;
+- settlements record, delete, stay inside the trip, and keep `BIGINT` precision;
+- the full journey (create → placeholder → hotel → join → before/after expenses → claim → late
+  join → settlement) ends with exact balances and a ledger that nets to zero.
 
 **Live project (public API only, exactly like the browser):**
 

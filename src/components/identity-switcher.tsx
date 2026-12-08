@@ -13,9 +13,11 @@ import { signOut, switchSession } from '@/server/actions';
 export function IdentitySwitcher({
   currentUserId,
   currentName,
+  canSwitch = true,
 }: {
   currentUserId: string | null;
   currentName: string | null;
+  canSwitch?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -91,8 +93,9 @@ export function IdentitySwitcher({
         }),
       );
       setOpen(false);
-      router.refresh();
-      toast.success(`Now browsing as ${identity.name}`);
+      // Full reload guarantees no stale client state (open forms, pending
+      // requests, cached data) survives an identity switch.
+      window.location.reload();
     });
   }
 
@@ -104,6 +107,10 @@ export function IdentitySwitcher({
       router.refresh();
     });
   }
+
+  // The demo switcher is for anonymous guest sessions only. A real account
+  // gets the normal app, not a "switch identity" toy.
+  if (!canSwitch) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

@@ -5,11 +5,12 @@ export interface Session {
   configured: boolean;
   userId: string | null;
   displayName: string | null;
+  isAnonymous: boolean;
 }
 
 export const getSession = cache(async (): Promise<Session> => {
   if (!isSupabaseConfigured()) {
-    return { configured: false, userId: null, displayName: null };
+    return { configured: false, userId: null, displayName: null, isAnonymous: false };
   }
 
   try {
@@ -23,9 +24,10 @@ export const getSession = cache(async (): Promise<Session> => {
       userId: user?.id ?? null,
       displayName:
         (user?.user_metadata?.display_name as string | undefined) ?? user?.email ?? null,
+      isAnonymous: user?.is_anonymous === true,
     };
   } catch {
-    return { configured: false, userId: null, displayName: null };
+    return { configured: false, userId: null, displayName: null, isAnonymous: false };
   }
 });
 

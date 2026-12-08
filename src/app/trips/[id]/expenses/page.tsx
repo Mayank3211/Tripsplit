@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getSession } from '@/server/session';
-import { createClient } from '@/lib/supabase/server';
-import { loadTrip } from '@/server/data';
+import { loadTripForRequest } from '@/server/data';
 import { ExpensesView } from './expenses-view';
 
 export const dynamic = 'force-dynamic';
@@ -9,8 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function ExpensesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();
-  const supabase = await createClient();
-  const { trip } = await loadTrip(supabase, id, session.userId);
+  const { trip } = await loadTripForRequest(id, session.userId);
   if (!trip) notFound();
 
   const members = trip.members.map((member) => ({

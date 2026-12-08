@@ -395,7 +395,9 @@ export function ExpenseSheet({
     });
   }
 
-  const disabled = closed && !expense ? true : false;
+  // A closed trip is fully read-only: the database rejects writes anyway, so
+  // don't let the form pretend it can save.
+  const disabled = closed;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -682,8 +684,8 @@ export function ExpenseSheet({
                 variant="ghost"
                 className="text-rose-300 hover:bg-rose-500/10"
                 onClick={remove}
-                disabled={pending}
-                title="Delete expense"
+                disabled={pending || closed}
+                title={closed ? 'The trip is closed' : 'Delete expense'}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

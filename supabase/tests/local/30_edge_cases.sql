@@ -229,6 +229,20 @@ begin
   end;
   if not v_failed then raise exception 'A11 FAIL: non-admin override accepted'; end if;
 
+  -- A5b: nor can a non-admin assign a placeholder.
+  v_failed := false;
+  begin
+    perform public.save_expense(v_trip, null, null, 'placeholder by member', 100,
+      'food', now(), v_b, 'equal', false, null,
+      jsonb_build_array(jsonb_build_object(
+        'member_id', (select id from public.trip_members
+                       where trip_id = v_trip and member_type = 'placeholder' limit 1),
+        'share_paise', 100, 'inclusion_reason', 'assigned_placeholder')));
+  exception when others then
+    if sqlerrm like '%OVERRIDE_REQUIRES_ADMIN%' then v_failed := true; else raise; end if;
+  end;
+  if not v_failed then raise exception 'A5b FAIL: non-admin assigned a placeholder'; end if;
+
   -- A12: an eligible member marked override is normalised to auto.
   set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
   select * into v_exp from public.save_expense(v_trip, null, null, 'false override', 100,

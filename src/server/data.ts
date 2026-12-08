@@ -1,4 +1,6 @@
+import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
 import { paiseFromString } from '@/domain/money';
 import type {
   Expense,
@@ -161,3 +163,12 @@ export async function loadTrip(
 export function memberName(members: Member[], id: string): string {
   return members.find((m) => m.id === id)?.displayName ?? 'Unknown';
 }
+
+/**
+ * Request-scoped loader: the trip layout and the active tab both need the
+ * same bundle, and React `cache` makes them share one set of queries.
+ */
+export const loadTripForRequest = cache(async (tripId: string, userId: string | null) => {
+  const supabase = await createClient();
+  return loadTrip(supabase, tripId, userId);
+});
