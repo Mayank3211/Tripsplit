@@ -163,7 +163,6 @@ settlement fallbacks, and trip-local day bucketing across a UTC/IST boundary.
 ```bash
 npm run test:db
 ```
-
 This creates a scratch database, applies the auth stub plus all seven migrations, seeds the demo
 through the RPCs, and then asserts:
 
@@ -179,6 +178,24 @@ through the RPCs, and then asserts:
 - `anon` has no `EXECUTE` on the mutation surface and no `SELECT` on expenses;
 - deleting a member with history fails with `23503`, while deleting a trip cascades with no orphans;
 - the route cannot drop below two stops.
+
+**Live project (public API only, exactly like the browser):**
+
+```bash
+node --env-file=.env.local scripts/e2e-supabase.mjs
+```
+
+Against the deployed Supabase project it creates two anonymous identities, seeds the demo,
+claims a placeholder, and asserts: exact string money (₹13,599.99 total), balanced expenses,
+placeholder exclusion, route order, stranger RLS isolation, claim-preserves-history, the
+instant-based ineligibility rule, the admin requirement for overrides, `EXPENSE_CONFLICT` on a
+stale edit, the timezone lock, and denial of direct table writes. It deletes what it created.
+
+Read-only catalog verification of the deployed schema:
+
+```bash
+node --env-file=.env.local scripts/db-run.mjs --file supabase/tests/remote/verify.sql
+```
 
 ---
 
