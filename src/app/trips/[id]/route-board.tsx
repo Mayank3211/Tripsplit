@@ -17,6 +17,7 @@ import {
   CloudSun,
   Footprints,
   Loader2,
+  LocateFixed,
   MapPin,
   Pencil,
   Plane,
@@ -38,7 +39,14 @@ import {
 } from '@/components/ui';
 import { formatDateTime, formatDayLabel, fromZonedInputValue, toZonedInputValue } from '@/lib/format';
 import type { StopRow } from '@/server/types';
-import { addStop, deleteStop, reorderStops, updateStop } from '@/server/actions';
+import {
+  addStop,
+  deleteStop,
+  locateMissingStops,
+  lookupCoordinates,
+  reorderStops,
+  updateStop,
+} from '@/server/actions';
 import type { WeatherResult } from '@/domain/weather';
 import { describeWeatherCode } from '@/domain/weather';
 
@@ -78,8 +86,32 @@ export function RouteBoard({
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<StopRow | null>(null);
   const [addAfter, setAddAfter] = useState<string | null | undefined>(undefined);
+  const [locating, setLocating] = useState(false);
 
   const editable = canEdit && !closed;
+  const missingCoordinates = stops.some((stop) => stop.lat == null || stop.lng == null);
+
+  function locateAll() {
+    setLocating(true);
+    startTransition(async () => {
+      const result = await locateMissingStops(tripId);
+      setLocating(false);
+      if (!result.ok) {
+        toast.error(result.message ?? 'Could not look up the stops.');
+        return;
+      }
+      const { located, failed } = result.data;
+      if (located === 0 && failed === 0) {
+        toast.info('All stops already have coordinates.');
+      } else {
+        toast.success(
+          `${located} stop${located === 1 ? '' : 's'} located` +
+            (failed > 0 ? ` · ${failed} not found, add those manually` : ''),
+        );
+      }
+      router.refresh();
+    });
+  }
 
   function remove(stop: StopRow) {
     if (stops.length <= 2) {
@@ -128,9 +160,21 @@ export function RouteBoard({
           </p>
         </div>
         {editable ? (
-          <Button size="sm" onClick={() => addAt(stops.length)}>
-            <Plus className="h-4 w-4" /> Add stop
-          </Button>
+          <div className="flex gap-2">
+            {missingCoordinates ? (
+              <Button size="sm" variant="outline" onClick={locateAll} disabled={locating}>
+                {locating ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" />
+                )}
+                Locate stops
+              </Button>
+            ) : null}
+            <Button size="sm" onClick={() => addAt(stops.length)}>
+              <Plus className="h-4 w-4" /> Add stop
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -352,6 +396,25 @@ function StopDialog({
   const [mode, setMode] = useState<string>(stop?.mode_from_prev ?? 'car');
   const [lat, setLat] = useState(stop?.lat != null ? String(stop.lat) : '');
   const [lng, setLng] = useState(stop?.lng != null ? String(stop.lng) : '');
+  const [looking, setLooking] = useState(false);
+
+  function findOnMap() {
+    if (!name.trim()) {
+      toast.error('Type the stop name first.');
+      return;
+    }
+    setLooking(true);
+    lookupCoordinates(name).then((result) => {
+      setLooking(false);
+      if (!result.ok) {
+        toast.error(result.message ?? 'Could not find that place.');
+        return;
+      }
+      setLat(String(result.data.lat));
+      setLng(String(result.data.lng));
+      toast.success(`Found ${result.data.label}`);
+    });
+  }
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -506,10 +569,26 @@ function StopDialog({
               />
             </Field>
           </div>
-          <p className="-mt-2 text-[11px] text-slate-500">
-            Both or neither. Coordinates place the stop on the trip map; the route list works
-            without them.
-          </p>
+          <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-slate-500">
+              Both or neither. Leave empty and the map stays clean.
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={findOnMap}
+              disabled={looking}
+            >
+              {looking ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <LocateFixed className="h-3.5 w-3.5" />
+              )}
+              Find on map
+            </Button>
+          </div>
 
           <div className="flex gap-2">
             <Button type="button" variant="ghost" className="flex-1" onClick={onClose}>

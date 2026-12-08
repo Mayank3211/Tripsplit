@@ -30,7 +30,7 @@ export function TripMap({
       <EmptyState
         icon={<MapPin className="h-7 w-7" />}
         title="No coordinates yet"
-        description="Open a stop and add its latitude and longitude to see the route on the map. Stops without coordinates stay in the itinerary list below."
+        description="Use “Locate stops” on the route below, or open a stop and add its latitude and longitude. Stops without coordinates stay in the itinerary list."
       />
     );
   }

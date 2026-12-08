@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { geocodePlace } from './geocode';
 import { conflictVersion, failure, toFailure } from './errors';
+import { getSession } from './session';
 import {
   claimSchema,
   closePollSchema,
@@ -320,6 +322,18 @@ export async function addStop(input: unknown): Promise<ActionResult<{ stop: Stop
   if (!parsed.success) return failure('INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Check the stop.');
   const v = parsed.data;
 
+  // If the user did not place the stop on the map, try a free place lookup.
+  // A failed lookup never blocks creating the stop.
+  let lat = v.lat ?? null;
+  let lng = v.lng ?? null;
+  if (lat == null && lng == null) {
+    const geo = await geocodePlace(v.name);
+    if (geo.status === 'ok') {
+      lat = geo.hit.lat;
+      lng = geo.hit.lng;
+    }
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('add_stop', {
     p_trip_id: v.tripId,
@@ -329,8 +343,8 @@ export async function addStop(input: unknown): Promise<ActionResult<{ stop: Stop
     p_departure_at: v.departureAt ?? null,
     p_notes: v.notes ?? null,
     p_mode_from_prev: v.mode ?? null,
-    p_lat: v.lat ?? null,
-    p_lng: v.lng ?? null,
+    p_lat: lat,
+    p_lng: lng,
   });
   if (error) return toFailure(error);
 
@@ -379,6 +393,82 @@ export async function reorderStops(tripId: string, orderedIds: string[]): Promis
 
   revalidatePath(`/trips/${tripId}`, 'layout');
   return { ok: true, data: undefined };
+}
+
+/**
+ * Free-text place lookup. Used by the stop dialog's "Find on map" button and by
+ * the one-click backfill for stops created before coordinates existed.
+ */
+export async function lookupCoordinates(
+  name: string,
+): Promise<ActionResult<{ lat: number; lng: number; label: string }>> {
+  const parsed = nameSchema.safeParse(name);
+  if (!parsed.success) return failure('INVALID_NAME', 'Type the place name first.');
+
+  const session = await getSession();
+  if (session.configured && !session.userId) {
+    return failure('UNAUTHENTICATED', 'Your session expired. Sign in again.');
+  }
+
+  const geo = await geocodePlace(parsed.data);
+  if (geo.status !== 'ok') {
+    const messages: Record<string, string> = {
+      'not-found': 'No place matched that name. You can still enter coordinates manually.',
+      timeout: 'The place lookup timed out.',
+      'rate-limited': 'The place lookup is rate-limited. Try again in a minute.',
+      unavailable: 'Place lookup is unavailable right now.',
+      malformed: 'The place lookup returned an unexpected response.',
+    };
+    return failure(geo.status.toUpperCase().replace('-', '_'), messages[geo.status] ?? 'Lookup failed.');
+  }
+
+  return { ok: true, data: geo.hit };
+}
+
+/**
+ * Fill coordinates for stops of a trip that do not have any yet (max 8 per
+ * click to stay polite to the free geocoder). Each update goes through the
+ * normal `update_stop` RPC, so membership and trip status are re-checked.
+ */
+export async function locateMissingStops(
+  tripId: string,
+): Promise<ActionResult<{ located: number; failed: number }>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('stops')
+    .select('id, name, arrival_at, departure_at, notes, mode_from_prev')
+    .eq('trip_id', tripId)
+    .is('lat', null)
+    .order('position', { ascending: true })
+    .limit(8);
+
+  if (error) return toFailure(error);
+
+  let located = 0;
+  let failed = 0;
+
+  for (const stop of data ?? []) {
+    const geo = await geocodePlace(stop.name);
+    if (geo.status !== 'ok') {
+      failed += 1;
+      continue;
+    }
+    const { error: updateError } = await supabase.rpc('update_stop', {
+      p_stop_id: stop.id,
+      p_name: stop.name,
+      p_arrival_at: stop.arrival_at,
+      p_departure_at: stop.departure_at,
+      p_notes: stop.notes,
+      p_mode_from_prev: stop.mode_from_prev,
+      p_lat: geo.hit.lat,
+      p_lng: geo.hit.lng,
+    });
+    if (updateError) failed += 1;
+    else located += 1;
+  }
+
+  revalidatePath(`/trips/${tripId}`, 'layout');
+  return { ok: true, data: { located, failed } };
 }
 
 /* -------------------------------------------------------------------------- */

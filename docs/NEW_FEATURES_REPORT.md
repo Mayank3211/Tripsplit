@@ -142,8 +142,10 @@ project, so UI interactions were not automated.
   not instantly on every vote: vote rows are private, so they are deliberately not broadcast.
 - **Weather horizon** is the provider's; dates outside it show "not available yet". No retry
   button; re-render or reload retries. Cache is 30 minutes.
-- **Map** only draws stops that have coordinates; there is no geocoding of stop names (no paid
-  APIs).
+- **Map** only draws stops that have coordinates. Coordinates are filled automatically from the
+  stop name via Open-Meteo's free geocoder when a stop is created, and the Route tab has a
+  "Locate stops" button for existing ones; a failed lookup never blocks the stop and you can enter
+  coordinates manually.
 - **Packing/polls lists** are grouped/ordered but not virtualised; a "show older polls" cap (20)
   handles poll growth.
 
