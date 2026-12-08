@@ -47,3 +47,6 @@ next-env.d.ts
 # keep the example env checked in
 !.env.example
 
+
+# the hackathon problem statement is not ours to publish
+/TripSplit_PromptWarsPS_GDG.pdf
