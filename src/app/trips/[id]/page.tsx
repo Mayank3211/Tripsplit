@@ -3,10 +3,12 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, ReceiptText } from 'lucide-react';
 import { Card } from '@/components/ui';
 import { TripMap } from '@/components/trip-map';
+import { formatInTimeZone } from 'date-fns-tz';
 import { formatPaise } from '@/domain/money';
 import { totalSpend } from '@/domain/balances';
 import { loadTripForRequest } from '@/server/data';
 import { getSession } from '@/server/session';
+import { getWeatherForStops } from '@/server/weather';
 import { RouteBoard } from './route-board';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +18,25 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
   const session = await getSession();
   const { trip } = await loadTripForRequest(id, session.userId);
   if (!trip) notFound();
+
+  const timezone = trip.trip.timezone;
+  const localDate = (iso: string | null, fallback: string) =>
+    iso ? formatInTimeZone(new Date(iso), timezone, 'yyyy-MM-dd') : fallback;
+
+  const weather = trip.viewer
+    ? await getWeatherForStops(
+        trip.stops.map((stop) => {
+          const startDate = localDate(stop.arrival_at, trip.trip.start_date);
+          return {
+            id: stop.id,
+            lat: stop.lat,
+            lng: stop.lng,
+            startDate,
+            endDate: localDate(stop.departure_at ?? stop.arrival_at, startDate),
+          };
+        }),
+      )
+    : {};
 
   const spend = totalSpend(trip.expenses);
   const mine = trip.balances.find((b) => b.memberId === trip.viewer?.id);
@@ -87,6 +108,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
         timezone={trip.trip.timezone}
         canEdit={Boolean(trip.viewer) && !trip.viewer?.leftAt}
         closed={trip.trip.status === 'closed'}
+        weather={weather}
       />
 
       <Link

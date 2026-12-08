@@ -8,12 +8,20 @@ import {
   Bike,
   Bus,
   Car,
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
   Footprints,
   Loader2,
   MapPin,
   Pencil,
   Plane,
   Plus,
+  Sun,
   TrainFront,
   Trash2,
 } from 'lucide-react';
@@ -28,9 +36,11 @@ import {
   Select,
   Textarea,
 } from '@/components/ui';
-import { formatDateTime, fromZonedInputValue, toZonedInputValue } from '@/lib/format';
+import { formatDateTime, formatDayLabel, fromZonedInputValue, toZonedInputValue } from '@/lib/format';
 import type { StopRow } from '@/server/types';
 import { addStop, deleteStop, reorderStops, updateStop } from '@/server/actions';
+import type { WeatherResult } from '@/domain/weather';
+import { describeWeatherCode } from '@/domain/weather';
 
 const MODE_META = {
   car: { label: 'Car', icon: Car },
@@ -55,12 +65,14 @@ export function RouteBoard({
   timezone,
   canEdit,
   closed,
+  weather,
 }: {
   tripId: string;
   stops: StopRow[];
   timezone: string;
   canEdit: boolean;
   closed: boolean;
+  weather: Record<string, WeatherResult>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -180,6 +192,7 @@ export function RouteBoard({
                   {stop.notes ? (
                     <p className="mt-2 whitespace-pre-line text-sm text-slate-300">{stop.notes}</p>
                   ) : null}
+                  <StopWeather result={weather[stop.id]} />
                 </div>
 
                 {editable ? (
@@ -251,6 +264,65 @@ export function RouteBoard({
     </div>
   );
 }
+
+function StopWeather({ result }: { result?: WeatherResult }) {
+  if (!result) return null;
+
+  if (result.status !== 'ok') {
+    return (
+      <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
+        <Cloud className="mt-0.5 h-3 w-3 shrink-0" />
+        {result.message}
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {result.days.slice(0, 3).map((day) => {
+        const { label, icon } = describeWeatherCode(day.weatherCode);
+        const Icon = WEATHER_ICONS[icon];
+        return (
+          <span
+            key={day.date}
+            title={label}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-slate-300"
+          >
+            <Icon className="h-3.5 w-3.5 text-sky-300" />
+            <span className="text-slate-400">{formatDayLabel(day.date)}</span>
+            <span className="tabular-nums">
+              {day.tempMaxC == null ? '–' : `${Math.round(day.tempMaxC)}°`}
+              <span className="text-slate-500">
+                /{day.tempMinC == null ? '–' : `${Math.round(day.tempMinC)}°`}
+              </span>
+            </span>
+            {day.precipitationProbability != null ? (
+              <span className="tabular-nums text-sky-300/80">
+                {Math.round(day.precipitationProbability)}%
+              </span>
+            ) : null}
+            {day.windSpeedKmh != null ? (
+              <span className="tabular-nums text-slate-500">
+                {Math.round(day.windSpeedKmh)} km/h
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const WEATHER_ICONS = {
+  sun: Sun,
+  'cloud-sun': CloudSun,
+  cloud: Cloud,
+  fog: CloudFog,
+  drizzle: CloudDrizzle,
+  rain: CloudRain,
+  snow: CloudSnow,
+  storm: CloudLightning,
+} as const;
 
 function StopDialog({
   tripId,

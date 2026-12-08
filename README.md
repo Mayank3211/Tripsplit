@@ -119,6 +119,10 @@ Migrations:
 | `0006_placeholder_preview.sql` | code-scoped placeholder list for the invite page |
 | `0007_route_minimum.sql` | route can never shrink below origin + destination |
 | `0008_route_leg_invariant.sql` | the origin never carries an incoming-leg mode |
+| `0009_stop_coordinates.sql` | coordinate editing on the stop RPCs + integrity constraints |
+| `0010_packing.sql` | shared packing checklist (RLS + version CAS) |
+| `0011_polls.sql` | polls with private votes and aggregate results |
+| `0012_realtime_publication.sql` | guarded Realtime publication for collaborative tables |
 
 ### 2. Enable anonymous sign-ins
 
@@ -148,7 +152,7 @@ npm run dev
 
 ## Verification
 
-**Domain (pure, no database):** 58 unit tests.
+**Domain (pure, no database):** 97 unit tests.
 
 ```bash
 npm test
