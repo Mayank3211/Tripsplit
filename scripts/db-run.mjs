@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 /**
- * Minimal SQL runner for the local embedded Postgres used to verify migrations.
+ * Minimal SQL runner for verifying migrations against Postgres.
  * Usage:
  *   node scripts/db-run.mjs --file supabase/tests/local/00_auth_stub.sql
  *   node scripts/db-run.mjs --sql "select 1"
- * Env: PGHOST (127.0.0.1), PGPORT (55432), PGUSER (postgres), PGDATABASE (tripsplit)
+ *
+ * Connection (first match wins):
+ *   DATABASE_URL=postgresql://user:password@host:5432/postgres
+ *   PGHOST / PGPORT / PGUSER / PGPASSWORD / PGDATABASE
+ *
+ * Passwords may contain "@" or ":"; the URL is split on the LAST "@" before
+ * the host, and sslmode in the query string (or a supabase.com host) enables
+ * TLS. The password is never printed.
  */
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
@@ -15,22 +22,46 @@ const getArg = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const sql = getArg('--file')
-  ? readFileSync(getArg('--file'), 'utf8')
-  : getArg('--sql');
+const sql = getArg('--file') ? readFileSync(getArg('--file'), 'utf8') : getArg('--sql');
 
 if (!sql) {
   console.error('usage: --file <path> | --sql "<query>"');
   process.exit(2);
 }
 
-const client = new Client({
+function parseDatabaseUrl(url) {
+  const match = /^postgres(?:ql)?:\/\/([^:/]+):(.*)@([^@/]+):(\d+)\/([^?]+)(?:\?(.*))?$/.exec(url);
+  if (!match) throw new Error('DATABASE_URL is not a valid postgres URL');
+  const [, user, password, host, port, database, query = ''] = match;
+  const sslmode = new URLSearchParams(query).get('sslmode');
+  return {
+    user,
+    password,
+    host,
+    port: Number(port),
+    database,
+    ssl: sslmode && sslmode !== 'disable' ? { rejectUnauthorized: false } : undefined,
+  };
+}
+
+const fromUrl = process.env.DATABASE_URL ? parseDatabaseUrl(process.env.DATABASE_URL) : null;
+
+const config = fromUrl ?? {
   host: process.env.PGHOST ?? '127.0.0.1',
   port: Number(process.env.PGPORT ?? 55432),
   user: process.env.PGUSER ?? 'postgres',
   password: process.env.PGPASSWORD ?? 'postgres',
   database: process.env.PGDATABASE ?? 'tripsplit',
-});
+};
+
+if (!fromUrl && process.env.PGSSL === 'require') {
+  config.ssl = { rejectUnauthorized: false };
+}
+if (config.host?.endsWith('supabase.com') && !config.ssl) {
+  config.ssl = { rejectUnauthorized: false };
+}
+
+const client = new Client(config);
 
 try {
   await client.connect();
