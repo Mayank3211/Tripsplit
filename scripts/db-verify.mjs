@@ -46,6 +46,9 @@ try {
 
   client = new Client({ ...config, database: dbName });
   await client.connect();
+  client.on('notice', (msg) => {
+    if (msg.message) console.log(`      ${msg.message}`);
+  });
 
   console.log('applying migrations');
   await runFile(client, join(cwd, 'supabase/tests/local/00_auth_stub.sql'), 'auth stub');
@@ -61,6 +64,7 @@ try {
   console.log('running probes');
   await runFile(client, join(cwd, 'supabase/tests/local/10_probes.sql'), 'integrity + RLS probes');
   await runFile(client, join(cwd, 'supabase/tests/local/20_cascade_probe.sql'), 'cascade probe');
+  await runFile(client, join(cwd, 'supabase/tests/local/30_edge_cases.sql'), 'edge-case probes');
 
   console.log('\nAll database checks passed.');
 } catch (error) {
