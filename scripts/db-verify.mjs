@@ -68,6 +68,7 @@ try {
   await runFile(client, join(cwd, 'supabase/tests/local/40_journey.sql'), 'full journey');
   await runFile(client, join(cwd, 'supabase/tests/local/70_map.sql'), 'map coordinates');
   await runFile(client, join(cwd, 'supabase/tests/local/50_packing.sql'), 'packing checklist');
+  await runFile(client, join(cwd, 'supabase/tests/local/60_polls.sql'), 'polls');
 
   console.log('\nAll database checks passed.');
 } catch (error) {

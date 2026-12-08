@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Backpack, Coins, LayoutList, PieChart, ReceiptText, Users } from 'lucide-react';
+import { Backpack, Coins, LayoutList, PieChart, ReceiptText, Users, Vote } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const TABS = [
   { slug: '', label: 'Route', icon: LayoutList },
   { slug: 'packing', label: 'Packing', icon: Backpack },
+  { slug: 'polls', label: 'Polls', icon: Vote },
   { slug: 'expenses', label: 'Expenses', icon: ReceiptText },
   { slug: 'balances', label: 'Balances', icon: Coins },
   { slug: 'summary', label: 'Summary', icon: PieChart },

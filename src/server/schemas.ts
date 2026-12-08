@@ -150,3 +150,42 @@ export const packingDeleteSchema = z.object({
   itemId: z.string().uuid(),
   expectedVersion: z.number().int().nonnegative(),
 });
+
+/* -------------------------------------------------------------------------- */
+/* Polls                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const pollCreateSchema = z
+  .object({
+    tripId: z.string().uuid(),
+    question: z.string().trim().min(3, 'Ask a real question.').max(200),
+    options: z
+      .array(z.string().trim().min(1, 'Options cannot be blank.').max(80))
+      .min(2, 'Add at least two options.')
+      .max(10, 'Ten options is the maximum.'),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.options.forEach((option, index) => {
+      const key = option.toLocaleLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Each option must be different.',
+          path: ['options', index],
+        });
+      }
+      seen.add(key);
+    });
+  });
+
+export const voteSchema = z.object({
+  tripId: z.string().uuid(),
+  pollId: z.string().uuid(),
+  optionId: z.string().uuid(),
+});
+
+export const closePollSchema = z.object({
+  tripId: z.string().uuid(),
+  pollId: z.string().uuid(),
+});

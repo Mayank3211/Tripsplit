@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { conflictVersion, failure, toFailure } from './errors';
 import {
   claimSchema,
+  closePollSchema,
   createTripSchema,
   joinTripSchema,
   nameSchema,
@@ -12,11 +13,13 @@ import {
   packingItemSchema,
   packingToggleSchema,
   packingUpdateSchema,
+  pollCreateSchema,
   saveExpenseSchema,
   settingsSchema,
   settlementSchema,
   stopSchema,
   updateStopSchema,
+  voteSchema,
 } from './schemas';
 import type { ActionResult, MemberRow, PackingItemRow, StopRow } from './types';
 
@@ -606,4 +609,54 @@ export async function deletePackingItem(input: unknown): Promise<ActionResult<{ 
 
   revalidatePath(`/trips/${v.tripId}/packing`);
   return { ok: true, data: {} };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Polls                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export async function createPoll(input: unknown): Promise<ActionResult<{ pollId: string }>> {
+  const parsed = pollCreateSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Check the poll.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('create_poll', {
+    p_trip_id: v.tripId,
+    p_question: v.question,
+    p_options: v.options,
+  });
+  if (error) return toFailure(error);
+
+  revalidatePath(`/trips/${v.tripId}/polls`);
+  return { ok: true, data: { pollId: (data as { id: string }).id } };
+}
+
+export async function castVote(input: unknown): Promise<ActionResult> {
+  const parsed = voteSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', 'Check the vote.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('cast_vote', {
+    p_poll_id: v.pollId,
+    p_option_id: v.optionId,
+  });
+  if (error) return toFailure(error);
+
+  revalidatePath(`/trips/${v.tripId}/polls`);
+  return { ok: true, data: undefined };
+}
+
+export async function closePoll(input: unknown): Promise<ActionResult> {
+  const parsed = closePollSchema.safeParse(input);
+  if (!parsed.success) return failure('INVALID_INPUT', 'Check the poll.');
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('close_poll', { p_poll_id: v.pollId });
+  if (error) return toFailure(error);
+
+  revalidatePath(`/trips/${v.tripId}/polls`);
+  return { ok: true, data: undefined };
 }

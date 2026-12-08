@@ -100,6 +100,37 @@ export interface PackingItemRow {
   updated_at: string;
 }
 
+export interface PollRow {
+  id: string;
+  trip_id: string;
+  question: string;
+  status: 'open' | 'closed';
+  created_by_member: string;
+  closed_by_member: string | null;
+  closed_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PollOptionRow {
+  id: string;
+  poll_id: string;
+  trip_id: string;
+  label: string;
+  position: number;
+  created_at: string;
+}
+
+export interface PollVoteRow {
+  poll_id: string;
+  member_id: string;
+  option_id: string;
+  trip_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; code: string; message: string; data?: T };
